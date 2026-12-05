@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grenada Bus Platform</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- ===================== Header ===================== -->
+  <header class="site-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">GB</div>
+      <div>
+        <h1>Grenada Bus Platform</h1>
+        <p class="tagline">See your route, find your stop, catch your bus.</p>
+      </div>
+    </div>
+    <div class="header-badge">CIT234 &middot; Data Structures &amp; Algorithms</div>
+  </header>
+
+  <!-- ===================== Tabs ===================== -->
+  <nav class="tabs" aria-label="Main sections">
+    <button class="tab is-active" data-tab="route">Route Planner</button>
+    <button class="tab" data-tab="terminal">Terminal Queue</button>
+    <button class="tab" data-tab="stops">Stop Directory</button>
+    <button class="tab" data-tab="departures">Departures</button>
+  </nav>
+
+  <main class="layout">
+
+    <!-- ================================================================
+         ROUTE PLANNER  ->  doubly linked list
+    ================================================================= -->
+    <section class="panel is-active" id="panel-route" aria-labelledby="route-heading">
+      <div class="panel-head">
+        <div>
+          <h2 id="route-heading">Route Planner</h2>
+          <p class="muted">
+            Stops are stored in a <strong>doubly linked list</strong>, so the route can be
+            read forwards and backwards and stops can be inserted or removed without
+            shifting the whole route.
+          </p>
+        </div>
+        <div class="direction-toggle" role="group" aria-label="Direction">
+          <button id="dir-forward" class="chip is-active">Forward</button>
+          <button id="dir-reverse" class="chip">Reverse</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="route-meta">
+          <span class="route-name">St. George's &rarr; Grand Anse</span>
+          <span id="route-count" class="pill">0 stops</span>
+        </div>
+        <ol id="route-list" class="route-chain" aria-live="polite"></ol>
+        <p id="route-empty" class="empty-state" hidden>This route has no stops yet.</p>
+      </div>
+
+      <div class="grid-2">
+        <!-- Add a stop -->
+        <form id="add-stop-form" class="card form-card">
+          <h3>Add a stop</h3>
+          <label>
+            Stop name
+            <input id="stop-name" type="text" placeholder="e.g. Boca" required />
+          </label>
+          <label>
+            Parish
+            <input id="stop-parish" type="text" placeholder="e.g. Saint George" />
+          </label>
+          <label>
+            Where
+            <select id="stop-position">
+              <option value="end">At the end of the route</option>
+              <option value="front">At the start of the route</option>
+              <option value="after">Directly after another stop</option>
+            </select>
+          </label>
+          <label id="after-wrap" hidden>
+            After which stop?
+            <select id="after-target"></select>
+          </label>
+          <button type="submit" class="btn btn-primary">Add stop</button>
+          <p id="add-feedback" class="feedback" role="status"></p>
+        </form>
+
+        <!-- Remove a stop -->
+        <form id="remove-stop-form" class="card form-card">
+          <h3>Remove a stop</h3>
+          <label>
+            Stop to remove
+            <select id="remove-target"></select>
+          </label>
+          <button type="submit" class="btn btn-danger">Remove stop</button>
+          <p id="remove-feedback" class="feedback" role="status"></p>
+
+          <hr class="divider" />
+
+          <h3>Route lookup (linear search)</h3>
+          <label>
+            Search this route by name
+            <input id="route-search" type="text" placeholder="Type a stop name" />
+          </label>
+          <p id="route-search-result" class="feedback" role="status"></p>
+          <button type="button" id="reset-route" class="btn btn-ghost">Reset sample route</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         TERMINAL QUEUE  ->  FIFO queue
+    ================================================================= -->
+    <section class="panel" id="panel-terminal" aria-labelledby="terminal-heading">
+      <div class="panel-head">
+        <div>
+          <h2 id="terminal-heading">Terminal Queue</h2>
+          <p class="muted">
+            Buses waiting at the terminal are held in a <strong>FIFO queue</strong>.
+            The bus that arrived first is always the next one to leave.
+          </p>
+        </div>
+        <span id="queue-count" class="pill">0 waiting</span>
+      </div>
+
+      <div class="grid-2">
+        <form id="add-bus-form" class="card form-card">
+          <h3>Bus joins the line</h3>
+          <label>
+            Bus ID
+            <input id="bus-id" type="text" placeholder="e.g. GBA-104" required />
+          </label>
+          <label>
+            Destination
+            <input id="bus-destination" type="text" placeholder="e.g. Grand Anse" required />
+          </label>
+          <label>
+            Seats available
+            <input id="bus-seats" type="number" min="0" value="20" />
+          </label>
+          <button type="submit" class="btn btn-primary">Join queue</button>
+          <p id="bus-feedback" class="feedback" role="status"></p>
+        </form>
+
+        <div class="card">
+          <h3>Next to leave</h3>
+          <div id="queue-front" class="front-card empty-state">No bus waiting.</div>
+          <button id="dispatch-btn" class="btn btn-accent" disabled>Dispatch next bus</button>
+          <button id="reset-queue" class="btn btn-ghost">Reset queue</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Waiting buses (front &rarr; rear)</h3>
+        <ol id="queue-list" class="queue-chain" aria-live="polite"></ol>
+        <p id="queue-empty" class="empty-state">The terminal line is empty.</p>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         STOP DIRECTORY  ->  BST
+    ================================================================= -->
+    <section class="panel" id="panel-stops" aria-labelledby="stops-heading">
+      <div class="panel-head">
+        <div>
+          <h2 id="stops-heading">Stop Directory</h2>
+          <p class="muted">
+            Every stop is indexed in a <strong>binary search tree</strong> keyed by name.
+            Searches take about <em>log n</em> comparisons on a balanced tree, and an
+            in-order traversal lists the stops alphabetically.
+          </p>
+        </div>
+        <div class="stat-inline">
+          <span class="pill" id="tree-size">0 stops</span>
+          <span class="pill" id="tree-height">height 0</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card form-card">
+          <h3>Search for a stop</h3>
+          <label>
+            Stop name
+            <input id="bst-search" type="text" placeholder="e.g. True Blue" autocomplete="off" />
+          </label>
+          <div class="button-row">
+            <button id="bst-search-btn" class="btn btn-primary">Search</button>
+            <button id="bst-show-all" class="btn btn-ghost">List all (in-order)</button>
+          </div>
+          <p id="bst-result" class="feedback" role="status"></p>
+        </div>
+
+        <div class="card">
+          <h3>How the tree answers</h3>
+          <div class="tree-facts">
+            <div><span class="fact-value" id="fact-comparisons">&mdash;</span><span class="fact-label">comparisons</span></div>
+            <div><span class="fact-value" id="fact-steps">O(log n)</span><span class="fact-label">average cost</span></div>
+            <div><span class="fact-value" id="fact-worst">O(n)</span><span class="fact-label">worst case</span></div>
+          </div>
+          <p class="muted small">
+            Each comparison moves one level down the tree. If stops were inserted in
+            alphabetical order the tree would become a chain and the worst case would apply.
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>All stops, alphabetical</h3>
+        <ul id="bst-list" class="directory-list" aria-live="polite"></ul>
+        <p id="bst-list-empty" class="empty-state">Press &ldquo;List all&rdquo; to show the directory.</p>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         DEPARTURES  ->  insertion sort vs bubble sort
+    ================================================================= -->
+    <section class="panel" id="panel-departures" aria-labelledby="departures-heading">
+      <div class="panel-head">
+        <div>
+          <h2 id="departures-heading">Departures Board</h2>
+          <p class="muted">
+            The day's departures are sorted with <strong>insertion sort</strong>. The same
+            data can be sorted with <strong>bubble sort</strong> to compare how much work
+            each algorithm does.
+          </p>
+        </div>
+        <div class="button-row">
+          <button id="sort-insertion" class="btn btn-primary">Sort with insertion sort</button>
+          <button id="sort-bubble" class="btn btn-ghost">Sort with bubble sort</button>
+          <button id="shuffle-departures" class="btn btn-ghost">Shuffle</button>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <span class="stat-label">Algorithm</span>
+          <span class="stat-value" id="algo-name">&mdash;</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Comparisons</span>
+          <span class="stat-value" id="algo-comparisons">&mdash;</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Moves</span>
+          <span class="stat-value" id="algo-moves">&mdash;</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Time complexity</span>
+          <span class="stat-value" id="algo-complexity">&mdash;</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">Route</th>
+              <th scope="col">Destination</th>
+            </tr>
+          </thead>
+          <tbody id="departures-body"></tbody>
+        </table>
+      </div>
+
+      <div class="card compare-card">
+        <h3>Insertion sort vs bubble sort</h3>
+        <p class="muted small">Both algorithms run on the same unsorted copy so the comparison is fair.</p>
+        <table class="data-table compare-table">
+          <thead>
+            <tr>
+              <th scope="col">Algorithm</th>
+              <th scope="col">Comparisons</th>
+              <th scope="col">Moves</th>
+              <th scope="col">Best</th>
+              <th scope="col">Worst</th>
+              <th scope="col">Space</th>
+              <th scope="col">Stable</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Insertion sort</td>
+              <td id="cmp-insert-comps">&mdash;</td>
+              <td id="cmp-insert-moves">&mdash;</td>
+              <td>O(n)</td>
+              <td>O(n&sup2;)</td>
+              <td>O(1)</td>
+              <td>Yes</td>
+            </tr>
+            <tr>
+              <td>Bubble sort</td>
+              <td id="cmp-bubble-comps">&mdash;</td>
+              <td id="cmp-bubble-moves">&mdash;</td>
+              <td>O(n)</td>
+              <td>O(n&sup2;)</td>
+              <td>O(1)</td>
+              <td>Yes</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>Grenada Bus Platform &middot; a CIT234 Data Structures &amp; Algorithms project.</p>
+  </footer>
+
+  <script src="js/structures.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
