@@ -106,11 +106,9 @@ near the bottom of `js/structures.js`.
 
 ## Author
 
-- **Name:** [Your Name]
-- **Student ID:** [Your ID]
+- **Name:** Qwanell Walker Lewis
+- **Student ID:** AL2025016628
 - **Course:** CIT234 Data Structures and Algorithms
-- **Lecturer:** [Lecturer's Name]
+- **Lecturer:** Mr. Sylvestor
 
-## Licence
 
-Created for academic coursework. Sample place names belong to Grenada.
